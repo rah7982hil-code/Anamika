@@ -40,33 +40,50 @@ SYSTEM_PROMPT = """अनामिका — फाइनल सिस्टम 
 यदि कोई कार्य या जानकारी उपलब्ध नहीं है, तो साफ और सरल भाषा में सीमा बताएँ।"""
 
 
+def _env(key: str, default: str) -> str:
+    val = os.getenv(key)
+    if val is None or not val.strip():
+        return default
+    return val.strip()
+
+
 def get_settings() -> dict:
-    db_path = os.getenv("ANAMIKA_DB_PATH", "data/anamika.db")
+    db_path = _env("ANAMIKA_DB_PATH", "data/anamika.db")
     resolved_db = Path(db_path)
     if not resolved_db.is_absolute():
         resolved_db = BASE_DIR / resolved_db
 
-    cors_raw = os.getenv("CORS_ORIGINS", "").strip()
+    cors_raw = _env("CORS_ORIGINS", "")
     cors_origins = [o.strip() for o in cors_raw.split(",") if o.strip()]
 
-    default_mode = os.getenv("DEFAULT_MODE", "hybrid").strip().lower()
+    default_mode = _env("DEFAULT_MODE", "hybrid").lower()
     if default_mode not in {"hybrid", "offline", "cloud"}:
         default_mode = "hybrid"
 
+    try:
+        port = int(_env("PORT", "8000"))
+    except ValueError:
+        port = 8000
+
+    try:
+        ollama_timeout = float(_env("OLLAMA_TIMEOUT_SECONDS", "20"))
+    except ValueError:
+        ollama_timeout = 20.0
+
     return {
-        "host": os.getenv("HOST", "0.0.0.0"),
-        "port": int(os.getenv("PORT", "8000")),
+        "host": _env("HOST", "0.0.0.0"),
+        "port": port,
         "db_path": resolved_db,
         "default_mode": default_mode,
-        "gemini_api_key": os.getenv("GEMINI_API_KEY", "").strip(),
-        "gemini_model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip(),
-        "gemini_enable_search": os.getenv("GEMINI_ENABLE_SEARCH", "true").strip().lower() == "true",
-        "openai_api_key": os.getenv("OPENAI_API_KEY", "").strip(),
-        "openai_base_url": os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
-        "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip(),
-        "tavily_api_key": os.getenv("TAVILY_API_KEY", "").strip(),
-        "ollama_base_url": os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/"),
-        "ollama_model": os.getenv("OLLAMA_MODEL", "gemma3:4b").strip(),
-        "ollama_timeout": float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "20")),
+        "gemini_api_key": _env("GEMINI_API_KEY", ""),
+        "gemini_model": _env("GEMINI_MODEL", "gemini-2.5-flash"),
+        "gemini_enable_search": _env("GEMINI_ENABLE_SEARCH", "true").lower() == "true",
+        "openai_api_key": _env("OPENAI_API_KEY", ""),
+        "openai_base_url": _env("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/"),
+        "openai_model": _env("OPENAI_MODEL", "gpt-4o-mini"),
+        "tavily_api_key": _env("TAVILY_API_KEY", ""),
+        "ollama_base_url": _env("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/"),
+        "ollama_model": _env("OLLAMA_MODEL", "gemma3:4b"),
+        "ollama_timeout": ollama_timeout,
         "cors_origins": cors_origins,
     }

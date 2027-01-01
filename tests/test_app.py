@@ -95,6 +95,22 @@ def test_offline_fallback_no_guess() -> None:
     client.patch("/api/settings", json={"mode": "hybrid"})
 
 
+def test_empty_env_vars_fallback(monkeypatch) -> None:
+    from app.config import get_settings
+
+    monkeypatch.setenv("ANAMIKA_DB_PATH", "")
+    monkeypatch.setenv("DEFAULT_MODE", "")
+    monkeypatch.setenv("GEMINI_MODEL", "")
+    monkeypatch.setenv("OPENAI_MODEL", "")
+    monkeypatch.setenv("PORT", "")
+    s = get_settings()
+    assert str(s["db_path"]).endswith("data/anamika.db")
+    assert s["default_mode"] == "hybrid"
+    assert s["gemini_model"] == "gemini-2.5-flash"
+    assert s["openai_model"] == "gpt-4o-mini"
+    assert s["port"] == 8000
+
+
 def teardown_module() -> None:
     if TEST_DB.exists():
         TEST_DB.unlink()
