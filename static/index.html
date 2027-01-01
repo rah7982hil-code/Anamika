@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>अनामिका — पर्सनल कंपेनियन AI (हाइब्रिड)</title>
+  <meta name="description" content="अनामिका पर्सनल कंपेनियन AI — ऑनलाइन और ऑन-डिवाइस हाइब्रिड आर्किटेक्चर, SQLite मेमोरी, PII स्क्रबिंग और स्पष्ट अनुमति प्रोटोकॉल।" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="backdrop" class="backdrop hidden" onclick="toggleSidebar(false)"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-left">
+          <div class="brand-avatar">अ</div>
+          <div>
+            <div class="brand-title-row">
+              <span class="brand-name">अनामिका</span>
+              <span class="status-pill">
+                <span id="status-dot" class="dot"></span>
+                <span id="status-text">हाइब्रिड</span>
+              </span>
+            </div>
+            <p class="brand-sub">हाइब्रिड कंपेनियन AI</p>
+          </div>
+        </div>
+        <button class="icon-btn mobile-only" onclick="toggleSidebar(false)" aria-label="मेनू बंद करें">✕</button>
+      </div>
+
+      <div class="mode-box">
+        <div class="section-label-row">
+          <span>आर्किटेक्चर मोड</span>
+          <span id="mode-sub-label">स्मार्ट राउटिंग</span>
+        </div>
+        <div class="mode-grid">
+          <button id="mode-hybrid" class="mode-btn" onclick="setMode('hybrid')">हाइब्रिड</button>
+          <button id="mode-offline" class="mode-btn" onclick="setMode('offline')">ऑफ़लाइन</button>
+          <button id="mode-cloud" class="mode-btn" onclick="setMode('cloud')">क्लाउड</button>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="मुख्य मेनू">
+        <button id="nav-chat" class="nav-btn active" onclick="switchTab('chat')">
+          <span class="nav-btn-left"><span>💬</span><span>बातचीत</span></span>
+        </button>
+        <button id="nav-memory" class="nav-btn" onclick="switchTab('memory')">
+          <span class="nav-btn-left"><span>🧠</span><span>लोकल मेमोरी</span></span>
+          <span id="badge-memory" class="count-badge">0</span>
+        </button>
+        <button id="nav-reminders" class="nav-btn" onclick="switchTab('reminders')">
+          <span class="nav-btn-left"><span>⏰</span><span>रिमाइंडर और रूटीन</span></span>
+          <span id="badge-reminders" class="count-badge">0</span>
+        </button>
+        <button id="nav-privacy" class="nav-btn" onclick="switchTab('privacy')">
+          <span class="nav-btn-left"><span>🛡️</span><span>सुरक्षा व प्रॉम्प्ट</span></span>
+        </button>
+      </nav>
+
+      <div class="health-panel">
+        <div class="health-card">
+          <div class="health-row">
+            <span class="health-key">SQLite मेमोरी</span>
+            <span id="health-db" class="health-val text-muted">जाँच...</span>
+          </div>
+          <div class="health-row">
+            <span class="health-key">लोकल इंजन (Ollama)</span>
+            <span id="health-local" class="health-val text-muted">जाँच...</span>
+          </div>
+          <div class="health-row">
+            <span class="health-key">क्लाउड इंजन</span>
+            <span id="health-cloud" class="health-val text-muted">जाँच...</span>
+          </div>
+          <div class="health-row">
+            <span class="health-key">क्लाउड-अनुमत मेमोरी</span>
+            <span id="health-shared" class="health-val">0</span>
+          </div>
+        </div>
+        <button class="btn-secondary" style="width:100%; padding:6px; font-size:12px;" onclick="refreshHealth()">कनेक्शन रीफ्रेश करें</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-only" onclick="toggleSidebar(true)" aria-label="मेनू खोलें">☰</button>
+          <div style="min-width:0">
+            <h1 id="page-title">अनामिका से बातचीत</h1>
+            <p id="page-sub" class="topbar-sub">निजी काम लोकल SQLite पर, ताज़ा/जटिल काम क्लाउड रूट</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="theme-btn" class="icon-btn" onclick="toggleTheme()" title="थीम बदलें">🌓</button>
+          <button id="tts-btn" class="icon-btn" onclick="toggleAutoSpeak()" title="बोलकर उत्तर सुनाएँ">
+            <span>🔊</span><span id="tts-label" class="hide-sm">वॉइस बंद</span>
+          </button>
+          <button class="icon-btn" onclick="requestClearChat()" title="नई चैट">
+            <span>🗑️</span><span class="hide-sm">नई चैट</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CHAT VIEW -->
+      <section id="view-chat" class="view">
+        <div id="chat-scroll" class="scroll-area">
+          <div class="container">
+            <div id="chat-thread" class="thread"></div>
+          </div>
+        </div>
+        <div class="composer-wrap">
+          <div class="container">
+            <div class="chips">
+              <button class="chip" onclick="quickSend('कल सुबह 8 बजे वॉक का रिमाइंडर लगा दो')">⏰ रिमाइंडर</button>
+              <button class="chip" onclick="quickSend('राहुल को ईमेल भेजो: मीटिंग 4 बजे है')">✉️ ईमेल भेजें (अनुमति)</button>
+              <button class="chip" onclick="quickSend('आज की ताज़ा टेक न्यूज़ बताओ')">🌐 ताज़ा न्यूज़ (क्लाउड)</button>
+              <button class="chip" onclick="quickSend('मेरा नंबर 9876543210 है, एक ड्राफ्ट बनाओ')">🛡️ PII स्क्रब टेस्ट</button>
+              <button class="chip" onclick="quickSend('आज थोड़ा तनाव और थकान लग रही है')">🌿 शांत सुझाव</button>
+              <button class="chip" onclick="quickSend('तुम्हें मेरी क्या पसंद और रूटीन याद हैं?')">🧠 मेमोरी देखें</button>
+            </div>
+            <form class="composer" onsubmit="handleChatSubmit(event)">
+              <button id="mic-btn" type="button" class="mic-btn" onclick="toggleVoiceInput()" title="बोलकर लिखें (STT)" aria-label="बोलकर लिखें">🎤</button>
+              <textarea id="chat-input" rows="1" placeholder="हिंदी में पूछें या निर्देश दें..." onkeydown="handleComposerKey(event)"></textarea>
+              <button id="send-btn" type="submit" class="btn-primary">भेजें</button>
+            </form>
+            <div class="composer-hint">
+              <span id="routing-hint">स्मार्ट राउटिंग: निजी काम लोकल • जटिल/ताज़ा काम क्लाउड</span>
+              <span id="voice-status" class="hidden"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEMORY VIEW -->
+      <section id="view-memory" class="view hidden">
+        <div class="scroll-area">
+          <div class="container-wide">
+            <div class="card">
+              <h2>सुरक्षित लोकल मेमोरी (SQLite)</h2>
+              <p class="card-desc">पसंद, लक्ष्य, रूटीन और निजी नोट्स। केवल वही आइटम क्लाउड को भेजे जाएंगे जिन पर आप अनुमति देंगे। पासवर्ड/OTP सेव नहीं किए जाते।</p>
+              <form style="margin-top:14px" onsubmit="addMemory(event)">
+                <div class="form-grid">
+                  <select id="mem-category" class="select">
+                    <option value="पसंद">पसंद</option>
+                    <option value="लक्ष्य">लक्ष्य</option>
+                    <option value="रूटीन">रूटीन</option>
+                    <option value="निजी नोट">निजी नोट</option>
+                  </select>
+                  <input id="mem-text" class="input" type="text" placeholder="जैसे: मुझे सुबह 6 बजे चाय पसंद है" required />
+                </div>
+                <div class="form-footer">
+                  <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); cursor:pointer;">
+                    <input id="mem-cloud" type="checkbox" />
+                    <span>क्लाउड संदर्भ में साझा करने की अनुमति</span>
+                  </label>
+                  <button type="submit" class="btn-primary">मेमोरी जोड़ें</button>
+                </div>
+                <p id="mem-error" class="hidden text-danger" style="font-size:12px; margin:8px 0 0;"></p>
+              </form>
+            </div>
+
+            <div class="filter-row" id="mem-filters">
+              <button class="filter-btn active" data-cat="सभी" onclick="setMemoryFilter('सभी')">सभी</button>
+              <button class="filter-btn" data-cat="पसंद" onclick="setMemoryFilter('पसंद')">पसंद</button>
+              <button class="filter-btn" data-cat="लक्ष्य" onclick="setMemoryFilter('लक्ष्य')">लक्ष्य</button>
+              <button class="filter-btn" data-cat="रूटीन" onclick="setMemoryFilter('रूटीन')">रूटीन</button>
+              <button class="filter-btn" data-cat="निजी नोट" onclick="setMemoryFilter('निजी नोट')">निजी नोट</button>
+            </div>
+
+            <div id="mem-list" class="mem-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REMINDERS VIEW -->
+      <section id="view-reminders" class="view hidden">
+        <div class="scroll-area">
+          <div class="container-wide">
+            <div class="card">
+              <h2>रिमाइंडर और दैनिक रूटीन</h2>
+              <p class="card-desc">सीधे लोकल SQLite डेटाबेस में सेव — बिना इंटरनेट के भी उपलब्ध।</p>
+              <form style="margin-top:14px" onsubmit="addReminder(event)">
+                <div class="rem-grid">
+                  <input id="rem-title" class="input" type="text" placeholder="कार्य (जैसे: डॉक्टर से अपॉइंटमेंट)" required />
+                  <input id="rem-time" class="input" type="text" placeholder="समय (जैसे: कल 10 AM)" />
+                  <select id="rem-type" class="select">
+                    <option value="रिमाइंडर">रिमाइंडर</option>
+                    <option value="दैनिक रूटीन">दैनिक रूटीन</option>
+                    <option value="डेडलाइन">डेडलाइन</option>
+                  </select>
+                </div>
+                <div class="form-footer" style="justify-content:flex-end;">
+                  <button type="submit" class="btn-primary">जोड़ें</button>
+                </div>
+              </form>
+            </div>
+
+            <div id="rem-list" class="rem-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PRIVACY & SYSTEM PROMPT VIEW -->
+      <section id="view-privacy" class="view hidden">
+        <div class="scroll-area">
+          <div class="container-wide">
+            <div class="card">
+              <h2>सुरक्षा और गोपनीयता नियम</h2>
+              <div style="margin-top:8px">
+                <div class="setting-row">
+                  <div>
+                    <p class="setting-title">PII स्क्रबिंग (क्लाउड से पहले)</p>
+                    <p class="setting-desc">फ़ोन, ईमेल, कार्ड/आधार, OTP और PAN जैसे विवरण क्लाउड रिक्वेस्ट से पहले छिपा दें।</p>
+                  </div>
+                  <label class="switch">
+                    <input id="set-pii" type="checkbox" onchange="updateSetting('piiScrub', this.checked)" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <p class="setting-title">सेंसिटिव एक्शन पुष्टि (हाँ / ना)</p>
+                    <p class="setting-desc">Send, Delete, Pay और Share जैसे कार्यों से पहले स्पष्ट अनुमति लें।</p>
+                  </div>
+                  <label class="switch">
+                    <input id="set-consent" type="checkbox" onchange="updateSetting('requireConsent', this.checked)" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <p class="setting-title">संक्षिप्त वॉइस शैली (STT/TTS)</p>
+                    <p class="setting-desc">छोटे, स्पष्ट और सुनने में आसान हिंदी वाक्य।</p>
+                  </div>
+                  <label class="switch">
+                    <input id="set-voice" type="checkbox" onchange="updateSetting('conciseVoice', this.checked)" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <h2>राउटिंग और सुरक्षा लॉग</h2>
+                <button class="btn-secondary" style="padding:5px 10px; font-size:12px;" onclick="clearLogs()">साफ़ करें</button>
+              </div>
+              <div id="log-list" class="log-list"></div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div>
+                  <h2>फाइनल सिस्टम प्रॉम्प्ट (लाइव)</h2>
+                  <p class="card-desc">बैकएंड से लोड किया गया सक्रिय प्रॉम्प्ट</p>
+                </div>
+                <button id="copy-btn" class="btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="copyPrompt()">कॉपी करें</button>
+              </div>
+              <pre id="prompt-pre" class="prompt-pre">लोड हो रहा है...</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modal-title">स्पष्ट अनुमति आवश्यक</h3>
+      <p id="modal-body"></p>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal(false)">ना, रद्द करें</button>
+        <button id="modal-ok" class="btn-danger" onclick="closeModal(true)">हाँ, पुष्टि करें</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+services:
+  anamika:
+    build: .
+    container_name: anamika-app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - ANAMIKA_DB_PATH=/app/data/anamika.db
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://ollama:11434}
+    volumes:
+      - ./data:/app/data
+
+  # Optional local LLM service: run with `docker compose --profile local-llm up -d`
+  ollama:
+    image: ollama/ollama:latest
+    container_name: anamika-ollama
+    profiles: ["local-llm"]
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  ollama_data:
