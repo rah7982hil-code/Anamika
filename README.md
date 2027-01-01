@@ -2,6 +2,10 @@
 
 ऑनलाइन (Gemini / OpenAI) और ऑन-डिवाइस (SQLite + Ollama) हाइब्रिड आर्किटेक्चर पर आधारित पर्सनल कंपेनियन वेब ऐप — गोपनीयता, PII स्क्रबिंग, हाँ/ना अनुमति और स्वाभाविक हिंदी संवाद के साथ।
 
+## फ़्री लाइव डिप्लॉय (2 तरीके)
+- **GitHub Pages (हमेशा फ़्री, बिना स्लीप — ब्राउज़र-लोकल मोड):** `https://rah7982hil-code.github.io/Anamika/` (`docs/` फ़ोल्डर से)
+- **Render Free Web Service (पूरा FastAPI + Gemini/OpenAI बैकएंड):** [Deploy to Render](https://render.com/deploy?repo=https://github.com/rah7982hil-code/Anamika) (`render.yaml` पहले से शामिल है; फ़्री टियर में 15 मिनट निष्क्रिय रहने पर सर्वर सोता है और रीस्टार्ट पर लोकल SQLite डेटा रीसेट हो सकता है)
+
 ## मुख्य फ़ीचर्स (सभी एक साथ जुड़े हुए)
 - **FastAPI बैकएंड + ऑफ़लाइन-रेडी वेब UI** (`static/index.html`) — एक ही सर्वर से सब चलता है।
 - **असली लोकल SQLite मेमोरी** (`data/anamika.db`) — `sqlite-vec` मौजूद होने पर उसका उपयोग, नहीं तो बिल्ट-इन Python cosine similarity।

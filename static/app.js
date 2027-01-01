@@ -66,7 +66,9 @@ async function refreshHealth() {
   try {
     const h = await api('/api/health');
     const dbEl = document.getElementById('health-db');
-    dbEl.textContent = h.database.vectorSearch === 'sqlite-vec' ? 'जुड़ा (sqlite-vec)' : 'जुड़ा (SQLite)';
+    dbEl.textContent = h.database.engine === 'browser-localStorage'
+      ? 'ब्राउज़र लोकल'
+      : (h.database.vectorSearch === 'sqlite-vec' ? 'जुड़ा (sqlite-vec)' : 'जुड़ा (SQLite)');
     dbEl.className = 'health-val text-success';
 
     const localEl = document.getElementById('health-local');

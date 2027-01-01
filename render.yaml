@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: anamika-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DEFAULT_MODE
+        value: hybrid
+      - key: ANAMIKA_DB_PATH
+        value: /app/data/anamika.db
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_ENABLE_SEARCH
+        value: "true"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: TAVILY_API_KEY
+        sync: false
