@@ -1,10 +1,15 @@
+version: "1"
 services:
   - type: web
     name: anamika-ai
     runtime: docker
+    repo: https://github.com/rah7982hil-code/Anamika
+    region: oregon
     plan: free
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: DEFAULT_MODE
         value: hybrid
