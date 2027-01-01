@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.cloud_engine import get_cloud_status
+from app.cloud_engine import get_cloud_status, synthesize_sarvam_tts
 from app.config import BASE_DIR, SYSTEM_PROMPT, get_settings
 from app.db import SQLITE_VEC_AVAILABLE, Database
 from app.local_engine import check_ollama_health
@@ -142,6 +142,18 @@ async def chat(payload: ChatRequest) -> dict[str, Any]:
         "reply": reply,
         "messages": db.list_messages(limit=100),
     }
+
+
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2400)
+
+
+@app.post("/api/tts")
+async def tts(payload: TTSRequest) -> dict[str, Any]:
+    ok, audio_b64, engine = await synthesize_sarvam_tts(payload.text)
+    if not ok:
+        raise HTTPException(status_code=503, detail=engine)
+    return {"audioBase64": audio_b64, "mimeType": "audio/wav", "engine": engine}
 
 
 @app.delete("/api/messages")

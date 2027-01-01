@@ -19,7 +19,7 @@ _PAN_RE = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 def detect_secret(text: str) -> bool:
     if _SECRET_KEYWORD_RE.search(text) and re.search(r"\d{3,}|[:=]\s*\S{4,}", text):
         return True
-    if re.search(r"(sk-[a-zA-Z0-9]{16,}|AIza[0-9A-Za-z\-_]{20,})", text):
+    if re.search(r"(sk-[a-zA-Z0-9]{16,}|sk_[a-zA-Z0-9_]{20,}|AIza[0-9A-Za-z\-_]{20,})", text):
         return True
     return False
 

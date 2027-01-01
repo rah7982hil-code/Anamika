@@ -525,11 +525,39 @@ function speakById(id) {
   if (msg) speakText(msg.text);
 }
 
-function speakText(text) {
+let activeAudio = null;
+
+async function speakText(text) {
+  let clean = text.replace(/[•✓✕]/g, '').replace(/\n+/g, '. ').trim();
+  if (state.settings.conciseVoice && clean.length > 260) clean = clean.slice(0, 260) + '...';
+  if (!clean) return;
+
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+  // Try Sarvam Bulbul Hindi TTS first when configured on backend
+  try {
+    const res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: clean }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.audioBase64) {
+        activeAudio = new Audio(`data:${data.mimeType || 'audio/wav'};base64,${data.audioBase64}`);
+        await activeAudio.play();
+        return;
+      }
+    }
+  } catch {
+    // Fall back to browser Web Speech API
+  }
+
   if (!('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  let clean = text.replace(/[•✓✕]/g, '').replace(/\n+/g, '. ');
-  if (state.settings.conciseVoice && clean.length > 220) clean = clean.slice(0, 220) + '...';
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = 'hi-IN';
   window.speechSynthesis.speak(u);

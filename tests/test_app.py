@@ -111,6 +111,23 @@ def test_empty_env_vars_fallback(monkeypatch) -> None:
     assert s["port"] == 8000
 
 
+def test_sarvam_support_and_secret_guard(monkeypatch) -> None:
+    from app.cloud_engine import get_cloud_status
+
+    assert detect_secret("sk_dummy123_fakevalue000000000000") is True
+
+    monkeypatch.setenv("SARVAM_API_KEY", "")
+    tts_res = client.post("/api/tts", json={"text": "नमस्ते"})
+    assert tts_res.status_code == 503
+
+    monkeypatch.setenv("SARVAM_API_KEY", "sk_dummy123_fakevalue000000000000")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    status = get_cloud_status()
+    assert status["configured"] is True
+    assert status["provider"] == "sarvam"
+    assert status["ttsProvider"] == "sarvam-bulbul"
+
+
 def teardown_module() -> None:
     if TEST_DB.exists():
         TEST_DB.unlink()
